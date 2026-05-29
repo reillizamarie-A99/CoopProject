@@ -1,0 +1,96 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+
+{% block title %}Egg Production Overview{% endblock %}
+
+{% block content %}
+  <div class="app-egg-summary module">
+    <h1>Egg Production Overview</h1>
+    <div class="dashboard-summary">
+      <div class="summary-item">
+        <h2>Today</h2>
+        <p>{{ today_total }} eggs</p>
+      </div>
+      <div class="summary-item">
+        <h2>Last 7 days</h2>
+        <p>{{ week_total }} eggs</p>
+      </div>
+      <div class="summary-item">
+        <h2>Range</h2>
+        <p>{{ week_start }} – {{ today }}</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="module">
+    <h2>Daily Trend</h2>
+    <table class="table table-striped">
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Total Eggs</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in daily_trend %}
+          <tr>
+            <td>{{ row.production_date }}</td>
+            <td>{{ row.total_eggs }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="2">No production recorded this week.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="module">
+    <h2>Top Farmers (Last 7 days)</h2>
+    <table class="table table-striped">
+      <thead>
+        <tr>
+          <th>Farmer</th>
+          <th>Eggs Produced</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for farmer in top_farmers %}
+          <tr>
+            <td>{{ farmer.farmer__name }}</td>
+            <td>{{ farmer.total_eggs }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="2">No production entries found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="module">
+    <h2>Recent Production Records</h2>
+    <table class="table table-striped">
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Farmer</th>
+          <th>Count</th>
+          <th>Sizes</th>
+          <th>Batch</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for record in recent_records %}
+          <tr>
+            <td>{{ record.production_date }}</td>
+            <td>{{ record.farmer }}</td>
+            <td>{{ record.egg_count }}</td>
+            <td>{{ record.get_egg_sizes_display }}</td>
+            <td>{{ record.batch_source }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="5">No production records available.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endblock %}

@@ -1,0 +1,286 @@
+{% extends "main/base.html" %}
+
+{% block title %}History - {{ farmer.name }}{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <ul class="nav nav-tabs card-header-tabs" id="historyTabs" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active" id="production-tab" data-bs-toggle="tab" data-bs-target="#production-content" type="button" role="tab">
+                            <i class="fas fa-egg"></i> Production History
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="inventory-tab" data-bs-toggle="tab" data-bs-target="#inventory-content" type="button" role="tab">
+                            <i class="fas fa-warehouse"></i> Inventory History
+                        </button>
+                    </li>
+                </ul>
+            </div>
+            <div class="card-body">
+                <div class="tab-content" id="historyTabsContent">
+                    <!-- Production History Tab -->
+                    <div class="tab-pane fade show active" id="production-content" role="tabpanel">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h5 class="mb-0"><i class="fas fa-history"></i> Production History</h5>
+                            <div>
+                                <a href="{% url 'export_production_history_pdf' %}?quality={{ quality_filter }}&date_from={{ date_from }}&date_to={{ date_to }}" class="btn btn-outline-secondary btn-sm me-2">
+                                    <i class="fas fa-file-pdf"></i> Export PDF
+                                </a>
+                                <a href="{% url 'record_production' %}" class="btn btn-primary btn-sm">
+                                    <i class="fas fa-plus"></i> Record New Production
+                                </a>
+                            </div>
+                        </div>
+
+                        <!-- Production Filters -->
+                        <form method="get" class="row g-3 mb-4">
+                            <div class="col-md-3">
+                                <label class="form-label">Egg Size</label>
+                                <select name="quality" class="form-select">
+                                    <option value="">All Sizes</option>
+                                    {% for choice_value, choice_label in quality_choices %}
+                                    <option value="{{ choice_value }}" {% if quality_filter == choice_value %}selected{% endif %}>
+                                        {{ choice_label }}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">From Date</label>
+                                <input type="date" name="date_from" value="{{ date_from }}" class="form-control">
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">To Date</label>
+                                <input type="date" name="date_to" value="{{ date_to }}" class="form-control">
+                            </div>
+                            <div class="col-md-3 d-flex align-items-end">
+                                <button type="submit" class="btn btn-outline-primary me-2">
+                                    <i class="fas fa-filter"></i> Filter
+                                </button>
+                                <a href="{% url 'production_history' %}" class="btn btn-outline-secondary">
+                                    <i class="fas fa-times"></i> Clear
+                                </a>
+                            </div>
+                        </form>
+
+                        <!-- Production Table -->
+                        {% if productions %}
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Egg Count</th>
+                                        <th>Sizes</th>
+                                        <th>Batch Source</th>
+                                        <th>Notes</th>
+                                        <th>Recorded</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for production in productions %}
+                                    <tr>
+                                        <td>{{ production.production_date|date:"M d, Y" }}</td>
+                                        <td><strong>{{ production.egg_count }}</strong></td>
+                                        <td>
+                                            <span class="badge bg-{% if production.egg_sizes == 'reject' %}danger{% else %}success{% endif %}">
+                                                {{ production.get_egg_sizes_display }}
+                                            </span>
+                                        </td>
+                                        <td>{{ production.batch_source|default:"-" }}</td>
+                                        <td>
+                                            {% if production.notes %}
+                                                <span title="{{ production.notes }}">{{ production.notes|truncatechars:30 }}</span>
+                                            {% else %}
+                                                -
+                                            {% endif %}
+                                        </td>
+                                        <td>{{ production.recorded_at|date:"M d, H:i" }}</td>
+                                        <td>
+                                            <a href="{% url 'edit_production' production.pk %}" class="btn btn-sm btn-outline-primary me-1">Edit</a>
+                                            <a href="{% url 'delete_production' production.pk %}" class="btn btn-sm btn-outline-danger">Delete</a>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Production Pagination -->
+                        {% if total_pages > 1 %}
+                        <nav aria-label="Production history pagination" class="mt-4">
+                            <ul class="pagination justify-content-center">
+                                {% if current_page > 1 %}
+                                <li class="page-item">
+                                    <a class="page-link" href="?page={{ current_page|add:-1 }}{% if quality_filter %}&quality={{ quality_filter }}{% endif %}{% if date_from %}&date_from={{ date_from }}{% endif %}{% if date_to %}&date_to={{ date_to }}{% endif %}">
+                                        <i class="fas fa-chevron-left"></i>
+                                    </a>
+                                </li>
+                                {% endif %}
+
+                                {% for page_num in page_numbers %}
+                                <li class="page-item {% if page_num == current_page %}active{% endif %}">
+                                    <a class="page-link" href="?page={{ page_num }}{% if quality_filter %}&quality={{ quality_filter }}{% endif %}{% if date_from %}&date_from={{ date_from }}{% endif %}{% if date_to %}&date_to={{ date_to }}{% endif %}">
+                                        {{ page_num }}
+                                    </a>
+                                </li>
+                                {% endfor %}
+
+                                {% if current_page < total_pages %}
+                                <li class="page-item">
+                                    <a class="page-link" href="?page={{ current_page|add:1 }}{% if quality_filter %}&quality={{ quality_filter }}{% endif %}{% if date_from %}&date_from={{ date_from }}{% endif %}{% if date_to %}&date_to={{ date_to }}{% endif %}">
+                                        <i class="fas fa-chevron-right"></i>
+                                    </a>
+                                </li>
+                                {% endif %}
+                            </ul>
+                        </nav>
+                        {% endif %}
+
+                        {% else %}
+                        <div class="text-center py-5">
+                            <i class="fas fa-search fa-3x text-muted mb-3"></i>
+                            <h5 class="text-muted">No Production Records Found</h5>
+                            <p class="text-muted">Try adjusting your filters or record your first production!</p>
+                            <a href="{% url 'record_production' %}" class="btn btn-primary">
+                                <i class="fas fa-plus"></i> Record Production
+                            </a>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Inventory History Tab -->
+                    <div class="tab-pane fade" id="inventory-content" role="tabpanel">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h5 class="mb-0"><i class="fas fa-warehouse"></i> Inventory History</h5>
+                            <div>
+                                <a href="{% url 'export_inventory_history_pdf' %}?date_from={{ inv_date_from }}&date_to={{ inv_date_to }}&egg_size={{ inv_size_filter }}" class="btn btn-outline-secondary btn-sm me-2">
+                                    <i class="fas fa-file-pdf"></i> Export PDF
+                                </a>
+                                <a href="{% url 'record_inventory' %}" class="btn btn-success btn-sm">
+                                    <i class="fas fa-plus"></i> Add Inventory
+                                </a>
+                            </div>
+                        </div>
+
+                        <!-- Inventory Filters -->
+                        <form method="get" class="row g-3 mb-4">
+                            <div class="col-md-3">
+                                <label class="form-label">From Date</label>
+                                <input type="date" name="inv_date_from" class="form-control" value="{{ inv_date_from }}" />
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">To Date</label>
+                                <input type="date" name="inv_date_to" class="form-control" value="{{ inv_date_to }}" />
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">Egg Sizes</label>
+                                <select name="inv_egg_size" class="form-select">
+                                    <option value="">All sizes</option>
+                                    {% for value, label in inv_egg_size_choices %}
+                                        <option value="{{ value }}" {% if inv_size_filter == value %}selected{% endif %}>{{ label }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-3 d-flex align-items-end">
+                                <button type="submit" class="btn btn-outline-primary me-2">
+                                    <i class="fas fa-filter"></i> Filter
+                                </button>
+                                <a href="{% url 'production_history' %}" class="btn btn-outline-secondary">
+                                    <i class="fas fa-times"></i> Clear
+                                </a>
+                            </div>
+                        </form>
+
+                        <!-- Inventory Table -->
+                        {% if inventories %}
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Trays</th>
+                                        <th>Sizes</th>
+                                        <th>Price/Tray</th>
+                                        <th>Sold</th>
+                                        <th>Remaining</th>
+                                        <th>Collectibles</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for inventory in inventories %}
+                                    <tr>
+                                        <td>{{ inventory.date_of_pick|date:"M d, Y" }}</td>
+                                        <td>{{ inventory.trays_count }}</td>
+                                        <td>{{ inventory.get_egg_sizes_display }}</td>
+                                        <td>₱{{ inventory.price_per_tray }}</td>
+                                        <td>{{ inventory.sales }}</td>
+                                        <td>{{ inventory.remaining_stocks }}</td>
+                                        <td>₱{{ inventory.collectibles }}</td>
+                                        <td>
+                                            <a href="{% url 'edit_inventory' inventory.pk %}" class="btn btn-sm btn-outline-primary me-1">
+                                                Edit
+                                            </a>
+                                            <a href="{% url 'delete_inventory' inventory.pk %}" class="btn btn-sm btn-outline-danger">
+                                                Delete
+                                            </a>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Inventory Pagination -->
+                        {% if inv_total_pages > 1 %}
+                        <nav aria-label="Inventory history pagination" class="mt-4">
+                            <ul class="pagination justify-content-center">
+                                {% if inv_current_page > 1 %}
+                                <li class="page-item">
+                                    <a class="page-link" href="?inv_page={{ inv_current_page|add:-1 }}{% if inv_date_from %}&inv_date_from={{ inv_date_from }}{% endif %}{% if inv_date_to %}&inv_date_to={{ inv_date_to }}{% endif %}{% if inv_size_filter %}&inv_egg_size={{ inv_size_filter }}{% endif %}">
+                                        <i class="fas fa-chevron-left"></i>
+                                    </a>
+                                </li>
+                                {% endif %}
+
+                                {% for page_num in inv_page_numbers %}
+                                <li class="page-item {% if page_num == inv_current_page %}active{% endif %}">
+                                    <a class="page-link" href="?inv_page={{ page_num }}{% if inv_date_from %}&inv_date_from={{ inv_date_from }}{% endif %}{% if inv_date_to %}&inv_date_to={{ inv_date_to }}{% endif %}{% if inv_size_filter %}&inv_egg_size={{ inv_size_filter }}{% endif %}">
+                                        {{ page_num }}
+                                    </a>
+                                </li>
+                                {% endfor %}
+                                {% if inv_current_page < inv_total_pages %}
+                                <li class="page-item">
+                                    <a class="page-link" href="?inv_page={{ inv_current_page|add:1 }}{% if inv_date_from %}&inv_date_from={{ inv_date_from }}{% endif %}{% if inv_date_to %}&inv_date_to={{ inv_date_to }}{% endif %}{% if inv_size_filter %}&inv_egg_size={{ inv_size_filter }}{% endif %}">
+                                        <i class="fas fa-chevron-right"></i>
+                                    </a>
+                                </li>
+                                {% endif %}
+                            </ul>
+                        </nav>
+                        {% endif %}
+
+                        {% else %}
+                        <div class="text-center py-5">
+                            <i class="fas fa-boxes fa-3x text-muted mb-3"></i>
+                            <h5 class="text-muted">No Inventory Records Found</h5>
+                            <p class="text-muted">Try adjusting your filters or add your first inventory!</p>
+                            <a href="{% url 'record_inventory' %}" class="btn btn-success">
+                                <i class="fas fa-plus"></i> Record Inventory
+                            </a>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,283 @@
+{% extends "main/base.html" %}
+
+{% block title %}Profile - {{ farmer.name }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-10">
+        <!-- Profile Header -->
+        <div class="card mb-4">
+            <div class="card-body text-center py-5">
+                <div class="mb-3">
+                    {% if farmer.profile_photo %}
+                        <img src="{{ farmer.profile_photo.url }}" alt="Profile Photo" class="rounded-circle" style="width: 120px; height: 120px; object-fit: cover; border: 4px solid var(--primary-color);">
+                    {% else %}
+                        <div class="bg-light rounded-circle d-inline-flex align-items-center justify-content-center" style="width: 120px; height: 120px; border: 4px solid var(--primary-color);">
+                            <i class="fas fa-user fa-3x text-muted"></i>
+                        </div>
+                    {% endif %}
+                </div>
+                <h3 class="mb-1">{{ farmer.name }}</h3>
+                <p class="text-muted mb-0">{{ farmer.email }}</p>
+                <p class="text-muted small">Member since {{ farmer.date_joined|date:'M d, Y' }}</p>
+            </div>
+        </div>
+
+        <div class="row">
+            <!-- Profile Photo Upload -->
+            <div class="col-lg-4 mb-4">
+                <div class="card h-100">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="fas fa-camera"></i> Profile Photo</h5>
+                    </div>
+                    <div class="card-body">
+                        <form method="post" enctype="multipart/form-data" id="photoForm">
+                            {% csrf_token %}
+                            <div class="mb-3">
+                                <label for="profile_photo" class="form-label">Upload New Photo</label>
+                                <input type="file" class="form-control" id="profile_photo" name="profile_photo" accept="image/*">
+                                <div class="form-text">Supported formats: JPG, PNG, GIF. Max size: 5MB</div>
+                            </div>
+                            <button type="submit" name="update_photo" class="btn btn-primary w-100">
+                                <i class="fas fa-upload"></i> Update Photo
+                            </button>
+                        </form>
+                        {% if farmer.profile_photo %}
+                        <hr>
+                        <button type="button" class="btn btn-outline-danger btn-sm w-100" onclick="removePhoto()">
+                            <i class="fas fa-trash"></i> Remove Photo
+                        </button>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Personal Information -->
+            <div class="col-lg-8">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="fas fa-user-edit"></i> Personal Information</h5>
+                    </div>
+                    <div class="card-body">
+                        <form method="post" id="profileForm">
+                            {% csrf_token %}
+
+                            <!-- Basic Information -->
+                            <h6 class="text-primary mb-3"><i class="fas fa-info-circle"></i> Basic Information</h6>
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label for="name" class="form-label">
+                                        <i class="fas fa-user"></i> Full Name *
+                                    </label>
+                                    <input type="text" class="form-control" id="name" name="name"
+                                           value="{{ farmer.name }}" required>
+                                </div>
+
+                                <div class="col-md-6 mb-3">
+                                    <label for="email" class="form-label">
+                                        <i class="fas fa-envelope"></i> Email Address *
+                                    </label>
+                                    <input type="email" class="form-control" id="email" name="email"
+                                           value="{{ farmer.email }}" required>
+                                </div>
+                            </div>
+
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label for="phone_number" class="form-label">
+                                        <i class="fas fa-phone"></i> Phone Number
+                                    </label>
+                                    <input type="tel" class="form-control" id="phone_number" name="phone_number"
+                                           value="{{ farmer.phone_number }}" placeholder="+63xxxxxxxxxx">
+                                </div>
+
+                                <div class="col-md-6 mb-3">
+                                    <label for="date_of_birth" class="form-label">
+                                        <i class="fas fa-birthday-cake"></i> Date of Birth
+                                    </label>
+                                    <input type="date" class="form-control" id="date_of_birth" name="date_of_birth"
+                                           value="{{ farmer.date_of_birth|date:'Y-m-d' }}">
+                                </div>
+                            </div>
+
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label for="gender" class="form-label">
+                                        <i class="fas fa-venus-mars"></i> Gender
+                                    </label>
+                                    <select class="form-select" id="gender" name="gender">
+                                        <option value="">Select Gender</option>
+                                        <option value="male" {% if farmer.gender == 'male' %}selected{% endif %}>Male</option>
+                                        <option value="female" {% if farmer.gender == 'female' %}selected{% endif %}>Female</option>
+                                        <option value="other" {% if farmer.gender == 'other' %}selected{% endif %}>Other</option>
+                                        <option value="prefer_not_to_say" {% if farmer.gender == 'prefer_not_to_say' %}selected{% endif %}>Prefer not to say</option>
+                                    </select>
+                                </div>
+
+                                <div class="col-md-6 mb-3">
+                                    <label for="farming_experience" class="form-label">
+                                        <i class="fas fa-seedling"></i> Farming Experience (years)
+                                    </label>
+                                    <input type="number" class="form-control" id="farming_experience" name="farming_experience"
+                                           value="{{ farmer.farming_experience }}" min="0" placeholder="Years of experience">
+                                </div>
+                            </div>
+
+                            <!-- Address Information -->
+                            <h6 class="text-primary mb-3 mt-4"><i class="fas fa-map-marker-alt"></i> Address Information</h6>
+                            <div class="mb-3">
+                                <label for="address" class="form-label">
+                                    <i class="fas fa-home"></i> Full Address
+                                </label>
+                                <textarea class="form-control" id="address" name="address" rows="2"
+                                          placeholder="Street address, barangay, etc.">{{ farmer.address }}</textarea>
+                            </div>
+
+                            <div class="row">
+                                <div class="col-md-4 mb-3">
+                                    <label for="city" class="form-label">City/Municipality</label>
+                                    <input type="text" class="form-control" id="city" name="city"
+                                           value="{{ farmer.city }}">
+                                </div>
+
+                                <div class="col-md-4 mb-3">
+                                    <label for="province" class="form-label">Province</label>
+                                    <input type="text" class="form-control" id="province" name="province"
+                                           value="{{ farmer.province }}">
+                                </div>
+
+                                <div class="col-md-4 mb-3">
+                                    <label for="postal_code" class="form-label">Postal Code</label>
+                                    <input type="text" class="form-control" id="postal_code" name="postal_code"
+                                           value="{{ farmer.postal_code }}">
+                                </div>
+                            </div>
+
+                            <!-- Farming Information -->
+                            <h6 class="text-primary mb-3 mt-4"><i class="fas fa-tractor"></i> Farming Information</h6>
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label for="farm_size" class="form-label">
+                                        <i class="fas fa-ruler-combined"></i> Farm Size (hectares)
+                                    </label>
+                                    <input type="number" class="form-control" id="farm_size" name="farm_size"
+                                           value="{{ farmer.farm_size }}" step="0.01" min="0" placeholder="0.00">
+                                </div>
+
+                                <div class="col-md-6 mb-3">
+                                    <label for="location" class="form-label">
+                                        <i class="fas fa-map-pin"></i> Location/Area
+                                    </label>
+                                    <input type="text" class="form-control" id="location" name="location"
+                                           value="{{ farmer.location }}" placeholder="Specific location or area">
+                                </div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="veggies_planted" class="form-label">
+                                    <i class="fas fa-seedling"></i> Vegetables Planted
+                                </label>
+                                <textarea class="form-control" id="veggies_planted" name="veggies_planted"
+                                          rows="3" placeholder="List the vegetables you are currently growing">{{ farmer.veggies_planted }}</textarea>
+                                <div class="form-text">Separate multiple vegetables with commas</div>
+                            </div>
+
+                            <div class="mb-3">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="is_active" {% if farmer.is_active %}checked{% endif %} disabled>
+                                    <label class="form-check-label" for="is_active">
+                                        Account Active
+                                    </label>
+                                </div>
+                                <div class="form-text">Contact administrator to change account status</div>
+                            </div>
+
+                            <div class="d-flex gap-2">
+                                <button type="submit" name="update_profile" class="btn btn-primary">
+                                    <i class="fas fa-save"></i> Update Profile
+                                </button>
+                                <a href="{% url 'user_dashboard' %}" class="btn btn-outline-secondary">
+                                    <i class="fas fa-arrow-left"></i> Back to Dashboard
+                                </a>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Profile Statistics -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-chart-bar"></i> Your Statistics</h5>
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-md-3 mb-3">
+                        <div class="p-3 bg-light rounded">
+                            <div class="h4 mb-1">{{ farmer.egg_records.count }}</div>
+                            <small class="text-muted">Total Records</small>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="p-3 bg-light rounded">
+                            <div class="h4 mb-1">{{ total_eggs }}</div>
+                            <small class="text-muted">Total Eggs</small>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="p-3 bg-light rounded">
+                            <div class="h4 mb-1">{{ premium_batches }}</div>
+                            <small class="text-muted">Premium Batches</small>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="p-3 bg-light rounded">
+                            <div class="h4 mb-1">{% if last_production_date %}{{ last_production_date|date:'M Y' }}{% else %}Never{% endif %}</div>
+                            <small class="text-muted">Last Production</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function removePhoto() {
+    if (confirm('Are you sure you want to remove your profile photo?')) {
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.innerHTML = `
+            {% csrf_token %}
+            <input type="hidden" name="remove_photo" value="1">
+        `;
+        document.body.appendChild(form);
+        form.submit();
+    }
+}
+
+// Preview photo before upload
+document.getElementById('profile_photo').addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    if (file) {
+        // Validate file size (5MB max)
+        if (file.size > 5 * 1024 * 1024) {
+            alert('File size must be less than 5MB');
+            e.target.value = '';
+            return;
+        }
+
+        // Validate file type
+        const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif'];
+        if (!allowedTypes.includes(file.type)) {
+            alert('Please select a valid image file (JPG, PNG, GIF)');
+            e.target.value = '';
+            return;
+        }
+    }
+});
+</script>
+{% endblock %}

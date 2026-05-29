@@ -1,0 +1,109 @@
+{% extends "main/base.html" %}
+
+{% block title %}Inventory History - {{ farmer.name }}{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="card mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <div>
+                    <h4 class="mb-0"><i class="fas fa-warehouse"></i> Inventory History</h4>
+                    <p class="text-muted mb-0">Review past inventory batches and sales details.</p>
+                </div>
+                <div>
+                    <a href="{% url 'export_inventory_history_pdf' %}?date_from={{ date_from }}&date_to={{ date_to }}&egg_size={{ size_filter }}" class="btn btn-outline-secondary me-2">
+                        <i class="fas fa-file-pdf"></i> Export PDF
+                    </a>
+                    <a href="{% url 'record_inventory' %}" class="btn btn-success">
+                        <i class="fas fa-plus"></i> Add Inventory
+                    </a>
+                </div>
+            </div>
+            <div class="card-body">
+                <form method="get" class="row g-3 mb-4">
+                    <div class="col-md-3">
+                        <label class="form-label">From</label>
+                        <input type="date" name="date_from" class="form-control" value="{{ date_from }}" />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">To</label>
+                        <input type="date" name="date_to" class="form-control" value="{{ date_to }}" />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Egg Sizes</label>
+                        <select name="egg_size" class="form-select">
+                            <option value="">All sizes</option>
+                            {% for value, label in egg_size_choices %}
+                                <option value="{{ value }}" {% if size_filter == value %}selected{% endif %}>{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-3 d-flex align-items-end">
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="fas fa-filter"></i> Filter
+                        </button>
+                    </div>
+                </form>
+
+                {% if inventories %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Trays</th>
+                                <th>Sizes</th>
+                                <th>Price/Tray</th>
+                                <th>Sold</th>
+                                <th>Remaining</th>
+                                <th>Collectibles</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for inventory in inventories %}
+                    <tr>
+                        <td>{{ inventory.date_of_pick|date:"M d, Y" }}</td>
+                        <td>{{ inventory.trays_count }}</td>
+                        <td>{{ inventory.get_egg_sizes_display }}</td>
+                        <td>₱{{ inventory.price_per_tray }}</td>
+                        <td>{{ inventory.sales }}</td>
+                        <td>{{ inventory.remaining_stocks }}</td>
+                        <td>₱{{ inventory.collectibles }}</td>
+                        <td>
+                            <a href="{% url 'edit_inventory' inventory.pk %}" class="btn btn-sm btn-outline-primary me-1">
+                                Edit
+                            </a>
+                            <a href="{% url 'delete_inventory' inventory.pk %}" class="btn btn-sm btn-outline-danger">
+                                Delete
+                            </a>
+                        </td>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center mt-3">
+                    <div class="text-muted">Showing page {{ current_page }} of {{ total_pages }}</div>
+                    <div>
+                        {% if current_page > 1 %}
+                        <a href="?page={{ current_page|add:"-1" }}&date_from={{ date_from }}&date_to={{ date_to }}&egg_size={{ size_filter }}" class="btn btn-outline-secondary btn-sm">Previous</a>
+                        {% endif %}
+                        {% if current_page < total_pages %}
+                        <a href="?page={{ current_page|add:"1" }}&date_from={{ date_from }}&date_to={{ date_to }}&egg_size={{ size_filter }}" class="btn btn-outline-secondary btn-sm">Next</a>
+                        {% endif %}
+                    </div>
+                </div>
+                {% else %}
+                <div class="text-center py-5">
+                    <i class="fas fa-boxes fa-3x text-muted mb-3"></i>
+                    <h5 class="text-muted">No inventory history found</h5>
+                    <p class="text-muted">Use the button above to add your first inventory record.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,191 @@
+{% extends "main/base.html" %}
+
+{% block title %}Dashboard - {{ farmer.name }}{% endblock %}
+
+{% block content %}
+<!-- Welcome Section -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body">
+                <div class="row align-items-center">
+                    <div class="col-md-8">
+                        <h1 class="mb-2">Welcome back, {{ farmer.name }}! 👋</h1>
+                        <p class="text-muted mb-0">Here's your farming activity overview</p>
+                    </div>
+                    
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<!-- Statistics Cards -->
+<div class="row mb-4">
+    <div class="col-md-3 mb-3">
+        <div class="card stats-card">
+            <div class="card-body text-center">
+                <div class="stats-number">{{ total_production|default:0 }}</div>
+                <div class="stats-label">Total Eggs Produced</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3 mb-3">
+        <div class="card stats-card success">
+            <div class="card-body text-center">
+                <div class="stats-number">{{ recent_production|default:0 }}</div>
+                <div class="stats-label">Last 30 Days</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3 mb-3">
+        <div class="card stats-card warning">
+            <div class="card-body text-center">
+                <div class="stats-number">{{ today_production|default:0 }}</div>
+                <div class="stats-label">Today's Production</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3 mb-3">
+        <div class="card stats-card info">
+            <div class="card-body text-center">
+                <div class="stats-number">{{ remaining_stock }}</div>
+                <div class="stats-label">Remaining Trays</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-4 mb-3">
+        <div class="card stats-card secondary">
+            <div class="card-body text-center">
+                <div class="stats-number">{{ total_trays|default:0 }}</div>
+                <div class="stats-label">Total Trays Collected</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-3">
+        <div class="card stats-card success">
+            <div class="card-body text-center">
+                <div class="stats-number">{{ total_collectibles|default:0 }}</div>
+                <div class="stats-label"> Collectibles</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-3">
+        <div class="card stats-card info">
+            <div class="card-body text-center">
+                <div class="stats-number">{{ inventory_records|length }}</div>
+                <div class="stats-label">Recent Inventory Entries</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+
+    <!-- Recent Production -->
+    <div class="col-lg-8 mb-4">
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-history"></i> Recent Production Records</h5>
+            </div>
+            <div class="card-body">
+                {% if recent_records %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Eggs</th>
+                                <th>Sizes</th>
+                                <th>Batch</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for record in recent_records %}
+                            <tr>
+                                <td>{{ record.production_date|date:"M d, Y" }}</td>
+                                <td><strong>{{ record.egg_count }}</strong></td>
+                                <td>
+                                    <span class="badge bg-{% if record.egg_sizes == 'reject' %}danger{% else %}success{% endif %}">
+                                        {{ record.get_egg_sizes_display }}
+                                    </span>
+                                </td>
+                                <td>{{ record.batch_source|default:"-" }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <div class="text-end mt-3">
+                    <a href="{% url 'production_history' %}" class="btn btn-outline-primary">
+                        <i class="fas fa-eye"></i> View All History
+                    </a>
+                </div>
+                {% else %}
+                <div class="text-center py-5">
+                    <i class="fas fa-egg fa-3x text-muted mb-3"></i>
+                    <h5 class="text-muted">No Production Records Yet</h5>
+                    <p class="text-muted">Start by recording your first egg production!</p>
+                    <a href="{% url 'record_production' %}" class="btn btn-primary">
+                        <i class="fas fa-plus"></i> Record Production
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-warehouse"></i> Recent Inventory Records</h5>
+            </div>
+            <div class="card-body">
+                {% if inventory_records %}
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Trays</th>
+                                <th>Size</th>
+                                <th>Remaining</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for inventory in inventory_records %}
+                            <tr>
+                                <td>{{ inventory.date_of_pick|date:"M d, Y" }}</td>
+                                <td>{{ inventory.trays_count }}</td>
+                                <td>{{ inventory.get_egg_sizes_display }}</td>
+                                <td>{{ inventory.remaining_stocks }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <div class="text-end mt-3">
+                    <a href="{% url 'inventory_history' %}" class="btn btn-outline-primary">
+                        <i class="fas fa-eye"></i> View Inventory History
+                    </a>
+                </div>
+                {% else %}
+                <div class="text-center py-5">
+                    <i class="fas fa-boxes fa-3x text-muted mb-3"></i>
+                    <h5 class="text-muted">No Inventory Records Yet</h5>
+                    <p class="text-muted">Record your first inventory batch to track stock and sales.</p>
+                    <a href="{% url 'record_inventory' %}" class="btn btn-success">
+                        <i class="fas fa-plus"></i> Record Inventory
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

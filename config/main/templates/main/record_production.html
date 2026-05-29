@@ -1,0 +1,159 @@
+{% extends "main/base.html" %}
+
+{% block title %}{{ page_title }} - {{ farmer.name }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header">
+                <h4 class="mb-0"><i class="fas fa-plus-circle"></i> {{ page_title }}</h4>
+            </div>
+            <div class="card-body">
+                <form method="post" class="needs-validation" novalidate>
+                    {% csrf_token %}
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.production_date.id_for_label }}" class="form-label">
+                                <i class="fas fa-calendar"></i> Production Date *
+                            </label>
+                            {{ form.production_date }}
+                            {% if form.production_date.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {{ form.production_date.errors.0 }}
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.egg_count.id_for_label }}" class="form-label">
+                                <i class="fas fa-egg"></i> Number of Eggs *
+                            </label>
+                            {{ form.egg_count }}
+                            {% if form.egg_count.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {{ form.egg_count.errors.0 }}
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.egg_sizes.id_for_label }}" class="form-label">
+                                <i class="fas fa-star"></i> Egg Sizes *
+                            </label>
+                            {{ form.egg_sizes }}
+                            {% if form.egg_sizes.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {{ form.egg_sizes.errors.0 }}
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.batch_source.id_for_label }}" class="form-label">
+                                <i class="fas fa-tag"></i> Batch Number
+                            </label>
+                            {{ form.batch_source }}
+                            {% if form.batch_source.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {{ form.batch_source.errors.0 }}
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="{{ form.notes.id_for_label }}" class="form-label">
+                            <i class="fas fa-sticky-note"></i> Notes
+                        </label>
+                        {{ form.notes }}
+                        {% if form.notes.errors %}
+                            <div class="invalid-feedback d-block">
+                                {{ form.notes.errors.0 }}
+                            </div>
+                        {% endif %}
+                        <div class="form-text">Optional notes about this production batch</div>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save"></i> {{ submit_label }}
+                        </button>
+                        <a href="{% url 'user_dashboard' %}" class="btn btn-outline-secondary">
+                            <i class="fas fa-times"></i> Cancel
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Recent Records -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-clock"></i> Your Recent Records</h5>
+            </div>
+            <div class="card-body">
+                {% if farmer.egg_records.exists %}
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Eggs</th>
+                                <th>Sizes</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for record in farmer.egg_records.all|slice:":5" %}
+                            <tr>
+                                <td>{{ record.production_date|date:"M d" }}</td>
+                                <td>{{ record.egg_count }}</td>
+                                <td>
+                                    <span class="badge bg-{% if record.egg_sizes == 'reject' %}danger{% else %}success{% endif %}">
+                                        {{ record.get_egg_sizes_display }}
+                                    </span>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-muted mb-0">No previous records found.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+{% block extra_js %}
+<script>
+// Form validation
+(function () {
+    'use strict'
+    var forms = document.querySelectorAll('.needs-validation')
+    Array.prototype.slice.call(forms).forEach(function (form) {
+        form.addEventListener('submit', function (event) {
+            if (!form.checkValidity()) {
+                event.preventDefault()
+                event.stopPropagation()
+            }
+            form.classList.add('was-validated')
+        }, false)
+    })
+})()
+
+// Set default date to today
+document.addEventListener('DOMContentLoaded', function() {
+    const dateInput = document.querySelector('input[type="date"]');
+    if (dateInput && !dateInput.value) {
+        const today = new Date().toISOString().split('T')[0];
+        dateInput.value = today;
+    }
+});
+</script>
+{% endblock %}
+{% endblock %}
